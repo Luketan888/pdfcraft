@@ -34,6 +34,11 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       REPO: ${{ github.repository }}
     steps:
+      - name: Check out the helper script
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+
       - name: Compare versions
         id: check
         run: |
@@ -60,6 +65,9 @@ jobs:
           find site -type f \( -name '*.br' -o -name '*.gz' \) | while read -r f; do
             [ -f "${f%.*}" ] && rm "$f"
           done
+          # GitHub Pages rejects files over 100 MB: replace big .wasm files with a gzip copy that
+          # the page unpacks in the browser.
+          python3 .github/scripts/shrink-big-files.py site
           big=$(find site -type f -size +99M)
           if [ -n "$big" ]; then
             echo "::error::GitHub Pages rejects files over 100 MB: $big"; exit 1
